@@ -1,23 +1,50 @@
-# Predator Chain 3D (prototipo 0.3)
+# Predator Chain 3D (prototipo 0.4)
 
-Juego de batallas animales basado en la cadena alimenticia: eliges 4 animales (máx. 11 puntos),
-cazas para conseguir boosts y luchas en equipos de 3 contra 6 animales controlados por IA.
+Juego de batallas animales basado en la cadena alimenticia. Eliges 4 animales de entre 12 (máximo 11 puntos), cazas para conseguir boosts y luchas en tres equipos de 4 animales cada uno.
 
-Esta versión pasa el prototipo 2D original a **perspectiva 3D** con Three.js:
-terreno con relieve, lago y ríos con agua animada, meseta del acantilado, montañas que cierran el mapa,
-árboles, rocas y juncos, animales low‑poly animados, sombras y cámara en tercera persona.
+## Reglas
+- La partida acaba cuando un equipo llega a **10 bajas** (gana) o cuando tu equipo pierde **8 animales** (pierde).
+- Si a un jugador se le mueren sus 4 animales, queda **eliminado** y no reaparece. Su equipo sigue jugando con los demás.
+- Barras de vida:
+  - Verde para todos los equipos.
+  - Morada cuando un animal está envenenado.
+  - Amarilla para los animales de caza.
+- La comida se come **sola** al pisarla. Comer tarda un tiempo, y si te mueves se cancela.
 
-## Jugar
-Abre `index.html` en el navegador (funciona sin conexión; Three.js va incluido).
+## Animales
+Cada animal tiene **2 habilidades**. Cada una es de un tipo: súper ataque 💥, ventaja táctica 🎯, escudo 🛡️ o escape 💨.
 
-- **Mover:** WASD / flechas (relativo a la cámara) o toca/clic en el terreno.
-- **Combate:** Espacio atacar · Q/F/R habilidades · E comer · Shift sprint · 1–4 cambiar de animal.
-- **iPad / táctil:** joystick a la izquierda, botones de acción a la derecha (Atacar se puede mantener), iconos arriba para cambiar de animal, desliza un dedo por el mapa para girar la cámara, pellizca para zoom y ⛶ para pantalla completa. El modo táctil se activa solo; el botón "🎮 Táctil" lo alterna.
-- **Cámara:** botón derecho + arrastrar para girar e inclinar, rueda para zoom, Z/X girar, C distancia.
-  En móvil, botones ⟲ ⟳ ＋ － ⌂.
+León, Elefante, Tiburón, Águila, Cobra, Cocodrilo, Mangosta, Búfalo, **Lobo**, **Oso**, **Hipopótamo** y **Murciélago** (los cuatro últimos son nuevos).
+
+## Mapa
+El mapa es más grande que en la versión anterior. Tiene:
+- 4 lagos, ríos y arroyos con vados
+- cañones y rocas que forman recovecos
+- 3 cuevas con techo, que se vuelve translúcido cuando estás dentro
+- 19 zonas de caza, entre ellas la "Gran cacería" central, donde aparece el búfalo alfa
+
+## Controles
+- **Mover:** WASD o flechas (relativo a la cámara), joystick, o clic/toque en el terreno.
+- **Atacar:**
+  - Teclado: Espacio ataca hacia el ratón.
+  - Táctil: el botón Atacar funciona como joystick; arrástralo para apuntar y verás el alcance.
+- **Habilidades:**
+  - Teclado: mantén Q o E para ver el alcance y suéltala para lanzarla.
+  - Táctil: arrastra el botón para apuntar y suéltalo para lanzarla.
+- **Otras acciones:** Shift para sprint, 1–4 para cambiar de animal, Esc para pausar.
+- **Cámara:**
+  - Ratón: botón derecho + arrastrar para girar, rueda para el zoom.
+  - Táctil: desliza un dedo para girar, pellizca para el zoom.
 
 ## Modificar
-`src/game.js` contiene todo el código (simulación + render 3D). Para regenerar `index.html`:
+El código está en `src/`:
+- `core.js`: datos y mapa
+- `sim.js`: simulación e IA
+- `render.js`: 3D y efectos
+- `ui.js`: interfaz y controles
+- `template.html`: HTML y CSS
+
+Para regenerar `index.html`:
 
 ```
 npm install
