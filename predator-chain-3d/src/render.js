@@ -1392,7 +1392,7 @@ function updatePlayerView(v, p, dt, t) {
     }
     let prog = '';
     if (p.change || p.feed) {
-        let x = p.change || p.feed, total = p.change ? 5 : x.f.large ? 3 : x.f.type === 'rival' ? 2.5 : 1.5;
+        let x = p.change || p.feed, total = p.change ? 3 : x.f.large ? 3 : x.f.type === 'rival' ? 2.5 : 1.5;
         prog = (p.change ? 'CAMBIO ' : 'COMIENDO ') + Math.round(100 * clamp(1 - (x.end - time) / total, 0, 1)) + '%';
     }
     if (v.prog !== prog) {

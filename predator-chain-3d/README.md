@@ -9,7 +9,9 @@ Juego de batallas animales basado en la cadena alimenticia. Eliges 4 animales de
   - Verde para todos los equipos.
   - Morada cuando un animal está envenenado.
   - Amarilla para los animales de caza.
-- La comida se come **sola** al pisarla. Comer tarda un tiempo, y si te mueves se cancela.
+- La comida se come **sola** si te quedas quieto con ella dentro de tu rango de ataque. Comer tarda un tiempo, y si te mueves se cancela.
+- Cambiar de animal tarda 3 segundos.
+- Las habilidades de escudo, invisibilidad o área se lanzan con un toque (botón estático); las de ataque se apuntan arrastrando.
 
 ## Animales
 Cada animal tiene **2 habilidades**. Cada una es de un tipo: súper ataque 💥, ventaja táctica 🎯, escudo 🛡️ o escape 💨.

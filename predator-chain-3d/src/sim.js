@@ -301,7 +301,7 @@ function hurtPrey(p, q, amount) {
         corpses.push({ x: q.x, y: q.y, type: q.type, boost: P[q.type].boost, until: time + 24, used: false, large: q.large });
         vfx('death', q.x, q.y, { species: q.type, small: !q.large });
         p.hunts++;
-        if (p === players[0]) tell('Presa abatida. Pasa por encima para comértela.');
+        if (p === players[0]) tell('Presa abatida. Quédate quieto cerca para comértela.');
     }
 }
 
@@ -659,7 +659,7 @@ function eat(p, f = foodNear(p)) {
     if (!active(p) || p.change || p.feed || p.stunUntil > time || !f) return;
     p.feed = { f, end: time + (f.large ? 3 : f.type === 'rival' ? 2.5 : 1.5) };
     playAnim(p, 'eat', p.feed.end - time);
-    if (p === players[0]) tell('Comiendo… mueve el joystick para cancelar.');
+    if (p === players[0]) tell('Comiendo… muévete para cancelar.');
 }
 
 function finishEat(p) {
@@ -710,11 +710,11 @@ function change(p, i, quiet = false) {
         if (!quiet) tell('Terreno incompatible. Acércate a una orilla o zona válida.');
         return;
     }
-    p.change = { i, end: time + 5 };
+    p.change = { i, end: time + 3 };
     if (p === players[0]) {
         target = null;
         locked = null;
-        tell('Cambio iniciado. Cinco segundos sin recibir daño.');
+        tell('Cambio iniciado. Tres segundos sin recibir daño.');
     }
 }
 
@@ -946,8 +946,9 @@ function update(dt) {
             if (mv && p.feed) {
                 p.feed = null;
                 p.anim = null;
-                p.noAutoEat = time + 1.5;
+                p.noAutoEat = time + .4;
             }
+            let ox = p.x, oy = p.y;
             if (mv) {
                 target = null;
                 locked = null;
@@ -959,11 +960,17 @@ function update(dt) {
                 else if (!locked) target = null;
                 if (locked && distance <= atkRange(p)) attack(p);
             }
-            if (keys[' '] || (aim.active && aim.hold && aim.kind === 'atk')) attack(p, aim.active && aim.kind === 'atk' ? aim.dir : null);
-            // Comer automáticamente al pasar por encima de comida compatible
-            if (!p.feed && !p.change && time > p.noAutoEat) {
-                let f = foodNear(p, animal(p).r + 16);
-                if (f && affinity(s, f) > 0) eat(p, f);
+            let attacking = keys[' '] || (aim.active && aim.hold && aim.kind === 'atk');
+            if (attacking) attack(p, aim.active && aim.kind === 'atk' ? aim.dir : null);
+            // Comer automáticamente: si te quedas quieto con comida compatible dentro de tu rango de ataque
+            let still = !mv && Math.hypot(p.x - ox, p.y - oy) < .5 && !attacking;
+            if (!still) p.stillSince = time;
+            else if (!p.feed && !p.change && time > p.noAutoEat && time - (p.stillSince || 0) > .25) {
+                let f = foodNear(p, atkRange(p));
+                if (f) {
+                    if (dist(p, f) > animal(p).r) p.angle = Math.atan2(f.y - p.y, f.x - p.x);
+                    eat(p, f);
+                }
             }
         } else ai(p, dt);
         if (finished) break;

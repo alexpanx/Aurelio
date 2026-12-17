@@ -295,11 +295,24 @@ function screenToWorldDir(dx, dy) {
     return Math.atan2(dx * s + dy * c, dx * c - dy * s);
 }
 
+// Habilidades sin dirección (escudos, invisibilidad, auras): botón estático, se lanzan al pulsar
+function staticSkill(kind) {
+    if (kind === 'atk' || !players.length) return false;
+    let sk = SK[animal(players[0]).skills[kind]];
+    return sk.kind === 'shield' || sk.shape === 'self' || sk.shape === 'circle';
+}
+
 function aimButton(id, kind) {
     let b = $(id), st0 = null;
     b.addEventListener('pointerdown', e => {
         e.preventDefault();
         if (!actionable() || b.disabled || st0) return;
+        if (staticSkill(kind)) {
+            command(p => ability(p, kind));
+            b.classList.add('fired');
+            setTimeout(() => b.classList.remove('fired'), 180);
+            return;
+        }
         st0 = { id: e.pointerId, x: e.clientX, y: e.clientY };
         b.setPointerCapture?.(e.pointerId);
         b.classList.add('aiming');
@@ -368,6 +381,7 @@ function touchHud() {
         setHTML(id, `<span class="ki">${KINDS[sk.kind].icon}</span><b>${sk.n}</b>${cd ? `<i>${Math.ceil(s.cd[i] - time)} s</i>` : ''}`);
         $(id).disabled = !ok || cd;
         $(id).dataset.kind = sk.kind;
+        $(id).classList.toggle('static', staticSkill(i));
     });
     $('tAtk').disabled = !ok;
     $('tSpr').classList.toggle('on', sprintToggle);
@@ -439,8 +453,11 @@ window.addEventListener('keydown', e => {
         startKeyAim('atk');
         attack(players[0], aim.dir);
     }
-    if (k === 'q') startKeyAim(0);
-    if (k === 'e') startKeyAim(1);
+    for (let [key, i] of [['q', 0], ['e', 1]]) {
+        if (k !== key) continue;
+        if (staticSkill(i)) command(p => ability(p, i));
+        else startKeyAim(i);
+    }
 });
 window.addEventListener('keyup', e => {
     let k = e.key.toLowerCase();
