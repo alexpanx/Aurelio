@@ -1,4 +1,4 @@
-# Predator Chain 3D (prototipo 0.2)
+# Predator Chain 3D (prototipo 0.3)
 
 Juego de batallas animales basado en la cadena alimenticia: eliges 4 animales (máx. 11 puntos),
 cazas para conseguir boosts y luchas en equipos de 3 contra 6 animales controlados por IA.
@@ -12,6 +12,7 @@ Abre `index.html` en el navegador (funciona sin conexión; Three.js va incluido)
 
 - **Mover:** WASD / flechas (relativo a la cámara) o toca/clic en el terreno.
 - **Combate:** Espacio atacar · Q/F/R habilidades · E comer · Shift sprint · 1–4 cambiar de animal.
+- **iPad / táctil:** joystick a la izquierda, botones de acción a la derecha (Atacar se puede mantener), iconos arriba para cambiar de animal, desliza un dedo por el mapa para girar la cámara, pellizca para zoom y ⛶ para pantalla completa. El modo táctil se activa solo; el botón "🎮 Táctil" lo alterna.
 - **Cámara:** botón derecho + arrastrar para girar e inclinar, rueda para zoom, Z/X girar, C distancia.
   En móvil, botones ⟲ ⟳ ＋ － ⌂.
 

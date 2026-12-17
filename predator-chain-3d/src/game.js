@@ -1310,6 +1310,10 @@ function update(dt) {
         if (p === players[0]) {
             let dx = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0),
                 dy = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0);
+            if (joy.on && Math.hypot(joy.x, joy.y) > .18) {
+                dx = joy.x;
+                dy = joy.y;
+            }
             if (dx || dy) {
                 target = null;
                 locked = null;
@@ -1321,7 +1325,7 @@ function update(dt) {
                 if (distance > (locked ? animal(p).r + 23 : 8)) move(p, dest.x - p.x, dest.y - p.y, dt, keys.shift || sprintToggle);
                 else if (!locked) target = null;
             }
-            if (keys[' ']) attack(p);
+            if (keys[' '] || touchAttack) attack(p);
         } else ai(p, dt);
         if (finished) break;
     }
@@ -2340,7 +2344,7 @@ let lastDraw = 0;
 
 function draw() {
     if (!players.length || !renderer) return;
-    if (canvas.clientWidth && Math.abs(canvas.clientWidth - view.w) > 1) resize();
+    if (canvas.clientWidth && (Math.abs(canvas.clientWidth - view.w) > 1 || Math.abs(canvas.clientHeight - view.h) > 1)) resize();
     let now = performance.now() / 1000, dt = lastDraw ? Math.min(.05, now - lastDraw) : 0;
     lastDraw = now;
     let p = players[0],
@@ -2509,6 +2513,7 @@ function hud() {
     }
     for (let id of ['atk', 'eat', 'sprint']) $(id).disabled = !isActive || finished || paused;
     $('sprint').textContent = sprintToggle ? 'Sprint activado' : 'Sprint / Shift';
+    touchHud();
 }
 
 function loop(t) {
@@ -2526,6 +2531,7 @@ function loop(t) {
 }
 
 function toMenu() {
+    if (document.body.classList.contains('fs')) setFull(false);
     running = false;
     paused = false;
     finished = false;
@@ -2577,26 +2583,64 @@ $('sprint').onclick = () => {
     sprintToggle = !sprintToggle;
     hud();
 };
-// ---------- Puntero: tocar para moverse / fijar objetivo; botón derecho o dos dedos para girar ----------
+// ---------- Puntero ----------
+// Ratón: clic izquierdo mueve / fija objetivo; botón derecho arrastrando gira la cámara; rueda = zoom.
+// Táctil: toque corto mueve / fija objetivo; deslizar un dedo gira la cámara; pellizcar = zoom.
 let drag = null;
-canvas.addEventListener('contextmenu', e => e.preventDefault());
-canvas.addEventListener('pointerdown', e => {
-    if (!running || !renderer) return;
-    canvas.focus({ preventScroll: true });
-    if (e.button === 2 || e.button === 1) {
-        drag = { id: e.pointerId, x: e.clientX, y: e.clientY, yaw: cam.yaw, pitch: cam.pitch };
-        canvas.setPointerCapture?.(e.pointerId);
-        return;
-    }
+const touches = new Map();
+let pinch = null;
+
+function tapAt(e) {
     if (!actionable()) return;
     let candidates = players.filter(q => q.team !== 0 && active(q) && visible(q)).concat(prey.filter(q => !q.dead && P[q.type].speed > 0));
     locked = pickEntity(e, candidates);
     let pt = locked ? null : rayGround(e);
     target = locked || pt;
-    pointer = e.pointerId;
+}
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('pointerdown', e => {
+    if (!running || !renderer) return;
+    canvas.focus({ preventScroll: true });
     canvas.setPointerCapture?.(e.pointerId);
+    if (e.pointerType === 'touch') {
+        touches.set(e.pointerId, { x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t0: performance.now(), moved: false, yaw: cam.yaw, pitch: cam.pitch });
+        if (touches.size === 2) {
+            let [t1, t2] = [...touches.values()];
+            pinch = { d: Math.hypot(t1.x - t2.x, t1.y - t2.y) || 1, dist: cam.dist };
+            for (let t of touches.values()) t.moved = true;
+        }
+        return;
+    }
+    if (e.button === 2 || e.button === 1) {
+        drag = { id: e.pointerId, x: e.clientX, y: e.clientY, yaw: cam.yaw, pitch: cam.pitch };
+        return;
+    }
+    tapAt(e);
+    pointer = e.pointerId;
 });
 canvas.addEventListener('pointermove', e => {
+    let t = touches.get(e.pointerId);
+    if (t) {
+        t.x = e.clientX;
+        t.y = e.clientY;
+        if (pinch && touches.size >= 2) {
+            let [t1, t2] = [...touches.values()];
+            cam.dist = clamp(pinch.dist * pinch.d / (Math.hypot(t1.x - t2.x, t1.y - t2.y) || 1), 180, 900);
+            return;
+        }
+        if (!t.moved && Math.hypot(t.x - t.x0, t.y - t.y0) > 12) {
+            t.moved = true;
+            t.x0 = t.x;
+            t.y0 = t.y;
+            t.yaw = cam.yaw;
+            t.pitch = cam.pitch;
+        }
+        if (t.moved) {
+            cam.yaw = t.yaw - (t.x - t.x0) * .007;
+            cam.pitch = clamp(t.pitch + (t.y - t.y0) * .004, .45, 1.35);
+        }
+        return;
+    }
     if (drag && drag.id === e.pointerId) {
         cam.yaw = drag.yaw - (e.clientX - drag.x) * .006;
         cam.pitch = clamp(drag.pitch + (e.clientY - drag.y) * .004, .45, 1.35);
@@ -2608,6 +2652,13 @@ canvas.addEventListener('pointermove', e => {
     }
 });
 const endPointer = e => {
+    let t = touches.get(e.pointerId);
+    if (t) {
+        if (e.type === 'pointerup' && !t.moved && touches.size === 1 && performance.now() - t.t0 < 450) tapAt(e);
+        touches.delete(e.pointerId);
+        if (touches.size < 2) pinch = null;
+        return;
+    }
     if (drag && drag.id === e.pointerId) drag = null;
     if (pointer === e.pointerId) pointer = null;
 };
@@ -2617,6 +2668,146 @@ canvas.addEventListener('wheel', e => {
     e.preventDefault();
     cam.dist = clamp(cam.dist * (e.deltaY > 0 ? 1.1 : .9), 180, 900);
 }, { passive: false });
+
+// ---------- Mandos táctiles (iPad / móvil) ----------
+let joy = { on: false, id: null, x: 0, y: 0 },
+    touchAttack = false;
+const stick = $('stick'), knob = stick.querySelector('.knob');
+
+function joyMove(e) {
+    let r = stick.getBoundingClientRect(),
+        R = r.width / 2,
+        dx = e.clientX - (r.left + R),
+        dy = e.clientY - (r.top + R),
+        d = Math.hypot(dx, dy),
+        k = d > R ? R / d : 1;
+    joy.x = dx * k / R;
+    joy.y = dy * k / R;
+    knob.style.transform = `translate(${joy.x * R * .62}px,${joy.y * R * .62}px)`;
+}
+
+function joyEnd() {
+    joy.on = false;
+    joy.id = null;
+    joy.x = joy.y = 0;
+    knob.style.transform = '';
+    stick.classList.remove('on');
+}
+stick.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    if (joy.on) return;
+    joy.on = true;
+    joy.id = e.pointerId;
+    stick.setPointerCapture?.(e.pointerId);
+    stick.classList.add('on');
+    target = null;
+    locked = null;
+    joyMove(e);
+});
+stick.addEventListener('pointermove', e => {
+    if (joy.on && e.pointerId === joy.id) joyMove(e);
+});
+stick.addEventListener('pointerup', e => e.pointerId === joy.id && joyEnd());
+stick.addEventListener('pointercancel', e => e.pointerId === joy.id && joyEnd());
+
+function press(id, fn) {
+    $(id).addEventListener('pointerdown', e => {
+        e.preventDefault();
+        fn();
+    });
+}
+press('tAtk', () => {
+    touchAttack = true;
+    command(attack);
+});
+for (let ev of ['pointerup', 'pointercancel', 'pointerleave']) $('tAtk').addEventListener(ev, () => touchAttack = false);
+press('tQ', () => command(p => ability(p, 0)));
+press('tF', () => command(p => ability(p, 1)));
+press('tR', () => command(p => ability(p, 2)));
+press('tE', () => command(eat));
+press('tSpr', () => {
+    sprintToggle = !sprintToggle;
+    hud();
+});
+for (let i = 0; i < 4; i++) press('ts' + i, () => {
+    if (running && !paused && !finished && players.length) {
+        change(players[0], i);
+        hud();
+    }
+});
+window.addEventListener('blur', () => {
+    joyEnd();
+    touchAttack = false;
+});
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+        joyEnd();
+        touchAttack = false;
+    }
+});
+
+const touchCache = {};
+
+function setHTML(id, html) {
+    if (touchCache[id] !== html) {
+        $(id).innerHTML = html;
+        touchCache[id] = html;
+    }
+}
+
+function touchHud() {
+    if (!document.body.classList.contains('touch') || !players.length) return;
+    let p = players[0], s = st(p), a = animal(p), ok = active(p) && !finished && !paused;
+    ['tQ', 'tF', 'tR'].forEach((id, i) => {
+        let cd = s.cd[i] > time;
+        setHTML(id, `<b>${a.skills[i]}</b>${cd ? `<i>${Math.ceil(s.cd[i] - time)} s</i>` : ''}`);
+        $(id).disabled = !ok || cd;
+    });
+    $('tAtk').disabled = !ok;
+    $('tE').disabled = !ok;
+    $('tE').classList.toggle('ready', !!(ok && foodNear(p)));
+    $('tSpr').classList.toggle('on', sprintToggle);
+    for (let i = 0; i < 4; i++) {
+        let v = p.slots[i], b = $('ts' + i), sa = A[v.id];
+        setHTML('ts' + i, `${sa.icon}<small>${v.dead ? '✖' : p.respawn && p.respawnChoice === i ? 'Elegido' : Math.ceil(v.hp / sa.hp * 100) + '%'}</small>`);
+        b.classList.toggle('active', i === p.active);
+        b.classList.toggle('dead', v.dead);
+        b.disabled = v.dead || teams[0].out || finished;
+    }
+    let boosts = (s.frenzyUntil > time ? '🔥 Frenesí ' + Math.ceil(s.frenzyUntil - time) + ' s · ' : '') + (Object.keys(s.boosts).filter(k => buff(s, k)).map(k => boostNames[k] + ' ' + Math.ceil(s.boosts[k] - time) + ' s').join(' · ') || '');
+    setHTML('tVit', `<b>${a.icon} ${a.n}</b> <span>${Math.ceil(s.hp)}/${a.hp}</span><div class="bar"><i style="width:${100 * s.hp / a.hp}%"></i></div><div class="bar energy"><i style="width:${s.energy}%"></i></div>${boosts ? `<div class="bst">${boosts}</div>` : ''}`);
+    setHTML('tScore', teams.map((t, i) => `<span style="color:${colors[i]}">${teamNames[i].split(' ')[0]} ${t.kills}${t.out ? ' ✖' : ''}</span>`).join('') + `<b>${fmt(600 - time)}</b>`);
+}
+
+function setTouch(on) {
+    document.body.classList.toggle('touch', on);
+    $('touchToggle').textContent = on ? '🎮 Táctil' : '⌨️ Teclado';
+    $('touchToggle').setAttribute('aria-pressed', on);
+    for (let k in touchCache) delete touchCache[k];
+    hud();
+}
+$('touchToggle').onclick = () => setTouch(!document.body.classList.contains('touch'));
+setTouch(matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 1);
+
+// Pantalla completa (con modo alternativo si el navegador no la permite)
+function setFull(on) {
+    document.body.classList.toggle('fs', on);
+    $('fsBtn').textContent = on ? '✕' : '⛶';
+    let d = document, el = d.documentElement;
+    try {
+        if (on && !(d.fullscreenElement || d.webkitFullscreenElement)) (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el)?.catch?.(() => {});
+        if (!on && (d.fullscreenElement || d.webkitFullscreenElement)) (d.exitFullscreen || d.webkitExitFullscreen)?.call(d)?.catch?.(() => {});
+    } catch (err) {}
+    setTimeout(resize, 120);
+}
+$('fsBtn').onclick = () => setFull(!document.body.classList.contains('fs'));
+for (let ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, () => {
+    if (!(document.fullscreenElement || document.webkitFullscreenElement) && document.body.classList.contains('fs')) {
+        document.body.classList.remove('fs');
+        $('fsBtn').textContent = '⛶';
+        setTimeout(resize, 120);
+    }
+});
 $('camL').onclick = () => cam.yaw -= Math.PI / 4;
 $('camR').onclick = () => cam.yaw += Math.PI / 4;
 $('camIn').onclick = () => cam.dist = clamp(cam.dist * .82, 180, 900);
