@@ -18,6 +18,8 @@ Cada animal tiene **2 habilidades**. Cada una es de un tipo: súper ataque 💥,
 
 León, Elefante, Tiburón, Águila, Cobra, Cocodrilo, Mangosta, Búfalo, **Lobo**, **Oso**, **Hipopótamo** y **Murciélago** (los cuatro últimos son nuevos).
 
+El lobo usa un modelo 3D detallado (Amberfang Wolf), reducido a 8000 triángulos con su textura. Como no trae esqueleto, sus patas, cabeza, mandíbula y cola se animan en el shader (`src/wolf.js`; los datos del modelo están en `src/wolf_data.js`).
+
 ## Mapa
 El mapa es más grande que en la versión anterior. Tiene:
 - 4 lagos, ríos y arroyos con vados
@@ -26,6 +28,7 @@ El mapa es más grande que en la versión anterior. Tiene:
 - 19 zonas de caza, entre ellas la "Gran cacería" central, donde aparece el búfalo alfa
 
 ## Controles
+- Al entrar en partida el juego pasa a **pantalla completa**. ⏸ pausa (con opción de salir al menú) y ✕ sale de la pantalla completa.
 - **Mover:** WASD o flechas (relativo a la cámara), joystick, o clic/toque en el terreno.
 - **Atacar:**
   - Teclado: Espacio ataca hacia el ratón.
@@ -41,6 +44,7 @@ El mapa es más grande que en la versión anterior. Tiene:
 ## Modificar
 El código está en `src/`:
 - `core.js`: datos y mapa
+- `wolf.js` y `wolf_data.js`: modelo 3D del lobo
 - `sim.js`: simulación e IA
 - `render.js`: 3D y efectos
 - `ui.js`: interfaz y controles

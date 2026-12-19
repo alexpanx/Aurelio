@@ -2,7 +2,7 @@
 import { build } from 'esbuild';
 import { readFileSync, writeFileSync } from 'node:fs';
 
-const files = ['core.js', 'sim.js', 'render.js', 'ui.js'];
+const files = ['core.js', 'wolf_data.js', 'wolf.js', 'sim.js', 'render.js', 'ui.js'];
 const contents = files.map(f => readFileSync('src/' + f, 'utf8')).join('\n');
 const out = await build({ stdin: { contents, resolveDir: 'src', loader: 'js', sourcefile: 'game.js' }, bundle: true, minify: true, format: 'iife', target: 'es2020', write: false, logLevel: 'warning' });
 const js = out.outputFiles[0].text;

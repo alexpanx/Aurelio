@@ -213,10 +213,7 @@ function buildModel(id) {
             Object.assign(rig, q);
             break;
         case 'wolf':
-            q = quad(inner, { len: 31, bh: 12, bw: 10, leg: 12, legW: 2, col: '#7d828b', belly: '#d7d8dc', head: 5.8, snout: '#b9bcc2', tail: 15, tailCol: '#61666e', neck: 5, paw: '#5c6068' });
-            for (let k of [-1, 1]) part(q.head, 'cone4', '#4c5058', [-.5, 6.2, 2.6 * k], [1.6, 4.5, 1.6], [k * .2, 0, 0]);
-            part(inner, 'sph', '#9da2aa', [12, 20, 0], [7, 6, 6]);
-            Object.assign(rig, q);
+            Object.assign(rig, buildWolfMesh(inner));
             break;
         case 'bear':
             q = quad(inner, { len: 42, bh: 24, bw: 22, leg: 13, legW: 5, col: '#5a3d2b', belly: '#6c4b36', head: 9, snout: '#a17a58', tail: 3, neck: 4, paw: '#3e2a1d' });

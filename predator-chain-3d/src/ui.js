@@ -114,9 +114,10 @@ function pause() {
     aim.active = false;
     $('pause').textContent = paused ? 'Continuar' : 'Pausa';
     if (paused) {
-        $('overlayContent').innerHTML = '<h2>Pausa</h2><p>La partida está detenida.</p><button class="primary" id="resume">Continuar</button>';
+        $('overlayContent').innerHTML = '<h2>Pausa</h2><p>La partida está detenida.</p><button class="primary" id="resume">Continuar</button> <button id="quitMenu">Salir al menú</button>';
         $('overlay').classList.remove('hidden');
         $('resume').onclick = pause;
+        $('quitMenu').onclick = toMenu;
     } else {
         $('overlay').classList.add('hidden');
         canvas.focus({ preventScroll: true });
@@ -134,7 +135,11 @@ function command(fn) {
         hud();
     }
 }
-$('start').onclick = init;
+// Al entrar en partida se pasa a pantalla completa (el clic permite pedirla al navegador)
+$('start').onclick = () => {
+    init();
+    setFull(true);
+};
 $('pause').onclick = pause;
 $('menu').onclick = toMenu;
 $('atk').onclick = () => command(p => attack(p));
@@ -374,7 +379,8 @@ function setHTML(id, html) {
 }
 
 function touchHud() {
-    if (!document.body.classList.contains('touch') || !players.length) return;
+    let cl = document.body.classList;
+    if (!(cl.contains('touch') || cl.contains('fs')) || !players.length) return;
     let p = players[0], s = st(p), a = animal(p), ok = active(p) && !finished && !paused;
     ['tQ', 'tF'].forEach((id, i) => {
         let cd = s.cd[i] > time, sk = SK[a.skills[i]];
@@ -419,6 +425,7 @@ function setFull(on) {
     setTimeout(resize, 120);
 }
 $('fsBtn').onclick = () => setFull(!document.body.classList.contains('fs'));
+$('pauseBtn').onclick = pause;
 for (let ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, () => {
     if (!(document.fullscreenElement || document.webkitFullscreenElement) && document.body.classList.contains('fs')) {
         document.body.classList.remove('fs');
